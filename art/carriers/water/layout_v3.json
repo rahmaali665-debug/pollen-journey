@@ -1,0 +1,28 @@
+{
+ "stage": {
+  "w": 1600,
+  "h": 900,
+  "image": "sea_scene.png"
+ },
+ "flower1": {
+  "x": 1168.9,
+  "y": 360.0
+ },
+ "flower2": {
+  "x": 431.1,
+  "y": 360.0
+ },
+ "plant1_base": {
+  "x": 1160.0,
+  "y": 790.0
+ },
+ "plant2_base": {
+  "x": 440.0,
+  "y": 790.0
+ },
+ "current_dir": "rtl",
+ "surface_y": 213.0,
+ "flower_px": 240,
+ "status": "final",
+ "note": "pixel coords on the 1600x900 stage; plant 1 right, plant 2 left; flowers are separate sprites"
+}

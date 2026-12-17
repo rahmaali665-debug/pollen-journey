@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#205B45">
+<title>رحلة حبة اللقاح</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sim-app"></div>
+<noscript><p style="font-size:28px;text-align:center">شغّل JavaScript لتعمل المحاكاة.</p></noscript>
+<!-- order matters: engine -> registry -> screens. All paths are relative (works offline from the folder). -->
+<script>
+/* «ارجع إلى الكتاب» target. Put the relative path of the book page here once the
+   link on page 16 is final (e.g. '../final/p16_path2b_v3.html'). Empty = go back in
+   history / close the tab, and the caption tells the pupil to close the page. */
+window.SIM_CONFIG = window.SIM_CONFIG || {};
+if (!('bookUrl' in window.SIM_CONFIG)) window.SIM_CONFIG.bookUrl = '';
+</script>
+<script src="js/engine.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/s0.js"></script>
+<script src="js/s1.js"></script>
+<script src="js/s2.js"></script>
+<script src="js/s3.js"></script>
+<script src="js/s4.js"></script>
+<script src="js/s5.js"></script>
+<script src="js/s6.js"></script>
+</body>
+</html>

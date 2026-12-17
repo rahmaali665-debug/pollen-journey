@@ -1,0 +1,23 @@
+{
+  "image": "seed_open.png",
+  "size": [
+    1024,
+    1024
+  ],
+  "note": "pixel centres in seed_open.png (x from left, y from top); r = suggested hit radius px. Peanut seed (Grade 2 p.20): coat = red-brown skin peeled off, embryo = radicle+plumule at the tip of the left half, food = cream cotyledon",
+  "coat": {
+    "x": 483,
+    "y": 800,
+    "r": 55
+  },
+  "embryo": {
+    "x": 450,
+    "y": 294,
+    "r": 75
+  },
+  "food": {
+    "x": 463,
+    "y": 514,
+    "r": 120
+  }
+}
