@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تقييم الهدف: رحلة النحلة في شجرة الخوخ</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/match.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ١) الغلاف -->
+  <section class="screen" id="cover">
+    <div class="cover-bg"></div>
+    <div class="logos">
+      <img src="img/logo_uob.png" alt="جامعة البحرين">
+      <img src="img/logo_moe.png" alt="وزارة التربية والتعليم">
+      <img src="img/logo_btc-ansari.png" alt="كلية محمد جابر الأنصاري للمعلمين">
+    </div>
+    <div class="title-plaque"><h1>تقييم الهدف:<br><span>رحلة النحلة في شجرة الخوخ</span></h1></div>
+    <div class="sub-pill">العلوم - الصف الثالث الابتدائي</div>
+    <div class="levels">
+      <div class="lvl-badge"><div class="hex">١</div><b>سؤال واحد</b><small>أربط السبب بالنتيجة</small></div>
+      <div class="lvl-badge"><div class="hex">٤</div><b>أربع بطاقات</b><small>أسحبها إلى أماكنها</small></div>
+    </div>
+    <button class="btn leaf big" id="btnCover" type="button">ابدأ</button>
+    <div class="credit">إعداد: علي حسين آل رحمة</div>
+  </section>
+
+  <!-- ٢) التعليمات -->
+  <section class="screen hidden" id="instr">
+    <div class="wrap">
+      <div class="headbar">
+        <div class="hex">؟</div>
+        <div class="ttl"><b>تعليمات التقييم</b><small>عزيزي التلميذ: اقرأ التعليمات جيدًا قبل أن تبدأ</small></div>
+      </div>
+      <div class="panel">
+        <ol class="steps">
+          <li><span class="hex">١</span>في التقييم سؤال واحد، وفيه ٤ بطاقات صفراء.</li>
+          <li><span class="hex">٢</span>اقرأ كل سبب، ثم اسحب بطاقة النتيجة المناسبة وضعها بجانبه.</li>
+          <li><span class="hex">٣</span>بعد أن تضع البطاقات الأربع، اضغط على «تحقق» لترى التغذية الراجعة.</li>
+          <li><span class="hex">٤</span>يتحقق الهدف إذا ربطت البطاقات الأربع ربطًا صحيحًا.</li>
+        </ol>
+      </div>
+      <div class="panel honey">
+        <div class="form-row">
+          <div class="field" id="fName">
+            <label for="inName">اسمي <em>*</em></label>
+            <input id="inName" type="text" autocomplete="off" maxlength="40" placeholder="اكتب اسمك هنا">
+          </div>
+          <div class="field" id="fClass">
+            <label for="inClass">الصف/الشعبة <small>(اختياري)</small></label>
+            <input id="inClass" type="text" autocomplete="off" maxlength="20" placeholder="مثل: ٣/٢">
+          </div>
+        </div>
+        <p class="err-msg" id="nameErr" aria-live="polite"></p>
+        <div class="btn-row"><button class="btn leaf big" id="btnStart" type="button">ابدأ التقييم</button></div>
+      </div>
+      <div class="guide">
+        <img src="img/guide_bee.png" alt="">
+        <div class="bubble">اكتب اسمك، ثم اضغط على «ابدأ التقييم». بالتوفيق يا عالم البستان!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ٣) السؤال -->
+  <section class="screen hidden" id="quiz">
+    <div class="wrap">
+      <div class="headbar">
+        <div class="hex">١</div>
+        <div class="ttl"><b>تقييم الهدف</b><small>اسحب كل نتيجة إلى سببها</small></div>
+      </div>
+      <div class="panel q-card" id="qCard"></div>
+    </div>
+  </section>
+
+  <!-- ٤) النتيجة -->
+  <section class="screen hidden" id="result">
+    <div class="wrap" id="resWrap"></div>
+  </section>
+
+  <!-- عرض تصميم التقييم للمعلم (?teacher=1) -->
+  <section class="screen hidden" id="teacher">
+    <div class="wrap" id="tWrap"></div>
+  </section>
+</div>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
