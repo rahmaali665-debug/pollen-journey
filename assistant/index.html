@@ -451,7 +451,37 @@
   function newWindowLink() {
     return '<a href="' + location.href + '" target="_blank" rel="noopener">افتح المساعد في نافذة جديدة</a>';
   }
+  // Inside the e-book the reader does not let a page from another site use the microphone,
+  // so the mic opens a small Nahhula window that listens and sends the question back here.
+  var listenWin = null, listenTimer = null;
+  function openListener() {
+    var w = 440, h = 420;
+    var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
+    listenWin = window.open('listen.html', 'nahhula_listen', 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top);
+    if (!listenWin) {
+      addHint('اسمح بفتح النوافذ المنبثقة لهذا الكتاب، أو ' + newWindowLink() + ' وتكلّم هناك.');
+      return;
+    }
+    try { listenWin.focus(); } catch (e) {}
+    setState('listening', 'أسمعك في النافذة الصغيرة… تكلّم');
+    clearInterval(listenTimer);
+    listenTimer = setInterval(function () {
+      if (!listenWin || listenWin.closed) {
+        clearInterval(listenTimer);
+        if (document.body.classList.contains('s-listening')) setState('', '');
+      }
+    }, 500);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.nahhula !== 'q') return;
+    var t = String(e.data.text || '').trim();
+    if (!t) return;
+    q.value = t;
+    ask(t);
+  });
+
   micBtn.addEventListener('click', function () {
+    if (inFrame) { unlockTTS(); stopSpeaking(); openListener(); return; }
     if (!SR) {
       addHint('الكلام بالصوت يعمل في متصفح «كروم». اكتب سؤالك، أو ' + newWindowLink() + ' في «كروم».');
       return;
@@ -490,7 +520,7 @@
   var hello = 'مرحبًا! أنا نحّولة، النحلة التي تنقل حبوب اللقاح من زهرة إلى زهرة. اسألني أي سؤال عن الأزهار والبذور ودورة حياة النبات، وسأجيبك بوضوح!';
   addMsg('bot', hello);
   if (inFrame) {
-    document.getElementById('note').innerHTML = 'نحّولة مساعدة ذكية، وقد تخطئ أحيانًا. لا تكتب اسمك أو أي معلومات عنك. لتتكلّم بصوتك: ' + newWindowLink() + '.';
+    document.getElementById('note').textContent = 'نحّولة مساعدة ذكية، وقد تخطئ أحيانًا. لا تكتب اسمك أو أي معلومات عنك. لتتكلّم بصوتك اضغط على الميكروفون.';
   }
 })();
 </script>

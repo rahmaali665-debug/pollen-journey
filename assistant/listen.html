@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نحّولة تسمعك</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Calibri, "Segoe UI", Tahoma, sans-serif; color: #1C4D33; text-align: center;
+    background: linear-gradient(180deg, #DDF1FF, #FFF8E3 60%, #E6F4D4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px;
+  }
+  img { width: 90px; animation: fly 2.4s ease-in-out infinite; filter: drop-shadow(0 5px 5px rgba(0,0,0,.25)); }
+  @keyframes fly { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-8px) rotate(5deg); } }
+  h1 { margin: 0; font-size: 26px; }
+  #said { min-height: 60px; width: 100%; background: #fff; border: 3px dashed #F2B632; border-radius: 18px; padding: 10px; font-size: 22px; }
+  button {
+    font: inherit; font-size: 22px; font-weight: 700; color: #fff; border: 0; cursor: pointer; border-radius: 40px; padding: 12px 26px;
+    background: #E8743B; box-shadow: 0 4px 0 #A9471D;
+  }
+  button.on { animation: rec 1s ease-in-out infinite; }
+  @keyframes rec { 0%,100% { box-shadow: 0 0 0 0 rgba(217,69,43,.6); } 50% { box-shadow: 0 0 0 16px rgba(217,69,43,0); } }
+  p { margin: 0; font-size: 16px; color: #5B5B5B; }
+</style>
+</head>
+<body>
+  <img src="bee.png" alt="">
+  <h1 id="title">اضغط على الزر وتكلّم</h1>
+  <div id="said" aria-live="polite"></div>
+  <button id="go" type="button">اضغط وتكلّم</button>
+  <p id="tip">إذا سألك المتصفح عن الميكروفون فاضغط «السماح».</p>
+<script>
+(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var go = document.getElementById('go'), said = document.getElementById('said');
+  var title = document.getElementById('title'), tip = document.getElementById('tip');
+  var listening = false, rec = null, sent = false;
+  function send(text) {
+    if (sent) return; sent = true;
+    title.textContent = 'أرسلت سؤالك إلى نحّولة';
+    try { if (window.opener) window.opener.postMessage({ nahhula: 'q', text: text }, location.origin); } catch (e) {}
+    setTimeout(function () { window.close(); }, 700);
+  }
+  function start() {
+    if (!SR) { title.textContent = 'الكلام بالصوت يعمل في متصفح «كروم» أو «إيدج»'; go.style.display = 'none'; return; }
+    if (listening) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = false;
+    var finalText = '', lastText = '';
+    rec.onstart = function () { listening = true; go.classList.add('on'); go.textContent = 'أسمعك… اضغط لتنهي'; title.textContent = 'تكلّم الآن'; };
+    rec.onresult = function (ev) {
+      var t = '';
+      for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+      said.textContent = t; lastText = t;
+      if (ev.results[ev.results.length - 1].isFinal) finalText = t;
+    };
+    rec.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        title.textContent = 'اسمح للمتصفح باستعمال الميكروفون، ثم اضغط مرة أخرى';
+      } else if (ev.error === 'no-speech') {
+        title.textContent = 'لم أسمع صوتك. اضغط وتكلّم بصوت واضح';
+      }
+    };
+    rec.onend = function () {
+      listening = false; go.classList.remove('on'); go.textContent = 'اضغط وتكلّم';
+      var t = (finalText || lastText).trim();
+      if (t) send(t);
+    };
+    try { rec.start(); } catch (e) {}
+  }
+  go.addEventListener('click', start);
+  start();   // try to listen at once; if the browser needs a tap, the button is there
+})();
+</script>
+</body>
+</html>
