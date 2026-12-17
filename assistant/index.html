@@ -237,12 +237,16 @@
     });
   }
   // Split the reply: a short first part (starts speaking fast) and the rest (made at the same time).
+  // Split the reply into its sentences (at most 3 parts). All parts are made at the same time,
+  // so the first short sentence starts quickly and the next ones are ready when it ends.
   function splitForVoice(text) {
-    var parts = text.match(/[^.!؟?\n]+[.!؟?]*\s*/g) || [text];
-    var first = parts.shift().trim();
-    while (parts.length && first.length < 25) first += ' ' + parts.shift().trim();
-    var rest = parts.join(' ').trim();
-    return rest ? [first, rest] : [first];
+    var parts = (text.match(/[^.!؟?\n]+[.!؟?]*\s*/g) || [text]).map(function (x) { return x.trim(); }).filter(Boolean);
+    var out = [];
+    parts.forEach(function (x) {
+      if (out.length >= 3 || (out.length > 1 && out[out.length - 1].length < 25)) out[out.length - 1] += ' ' + x;
+      else out.push(x);
+    });
+    return out.length ? out : [text];
   }
   function fetchVoice(chunk) {
     if (audioCache[chunk]) return Promise.resolve(audioCache[chunk]);
@@ -333,7 +337,7 @@
     fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ messages: history.slice(-12), voice: mode !== 'text' }),
+      body: JSON.stringify({ messages: history.slice(-12) }),
       signal: ctrl ? ctrl.signal : undefined
     })
       .then(function (r) { return r.json(); })
