@@ -203,40 +203,63 @@
     if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} }
   }
   function playPcm(b64, rate, id) {
-    if (id !== speakId) return;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    actx = actx || new AC();
-    if (actx.state === 'suspended') actx.resume();
-    var bin = atob(b64), n = bin.length >> 1;
-    var buf = actx.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) {
-      var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
-      ch[i] = (v >= 32768 ? v - 65536 : v) / 32768;
-    }
-    var src = actx.createBufferSource();
-    src.buffer = buf; src.connect(actx.destination);
-    src.onended = function () { if (srcNode === src) { srcNode = null; stopBtn.classList.remove('show'); } };
-    srcNode = src; stopBtn.classList.add('show');
-    src.start();
+    return new Promise(function (done) {
+      if (id !== speakId) return done(false);
+      var AC = window.AudioContext || window.webkitAudioContext;
+      actx = actx || new AC();
+      if (actx.state === 'suspended') actx.resume();
+      var bin = atob(b64), n = bin.length >> 1;
+      var buf = actx.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) {
+        var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+        ch[i] = (v >= 32768 ? v - 65536 : v) / 32768;
+      }
+      var src = actx.createBufferSource();
+      src.buffer = buf; src.connect(actx.destination);
+      src.onended = function () { if (srcNode === src) srcNode = null; done(id === speakId); };
+      srcNode = src; stopBtn.classList.add('show');
+      src.start();
+    });
+  }
+  // Split the reply: a short first part (starts speaking fast) and the rest (made at the same time).
+  function splitForVoice(text) {
+    var parts = text.match(/[^.!؟?\n]+[.!؟?]*\s*/g) || [text];
+    var first = parts.shift().trim();
+    while (parts.length && first.length < 25) first += ' ' + parts.shift().trim();
+    var rest = parts.join(' ').trim();
+    return rest ? [first, rest] : [first];
+  }
+  function fetchVoice(chunk) {
+    if (audioCache[chunk]) return Promise.resolve(audioCache[chunk]);
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'tts', text: chunk })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.pcm) { audioCache[chunk] = { pcm: d.pcm, rate: d.rate }; return audioCache[chunk]; }
+        return null;
+      })
+      .catch(function () { return null; });
   }
   function speak(text) {
     stopSpeaking();
     var id = ++speakId;
-    if (audioCache[text]) { playPcm(audioCache[text].pcm, audioCache[text].rate, id); return; }
     if (!/^https:\/\//.test(ENDPOINT) || !(window.AudioContext || window.webkitAudioContext)) { browserSpeak(text); return; }
+    var chunks = splitForVoice(text);
+    var jobs = chunks.map(fetchVoice);          // all parts are requested at once
     stopBtn.classList.add('show');
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'tts', text: text })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
+    var i = 0;
+    (function next() {
+      if (id !== speakId) return;
+      if (i >= jobs.length) { stopBtn.classList.remove('show'); return; }
+      jobs[i].then(function (a) {
         if (id !== speakId) return;
-        if (d && d.ok && d.pcm) { audioCache[text] = { pcm: d.pcm, rate: d.rate }; playPcm(d.pcm, d.rate, id); }
-        else browserSpeak(text);
-      })
-      .catch(function () { if (id === speakId) browserSpeak(text); });
+        if (!a) { browserSpeak(chunks.slice(i).join(' ')); return; }
+        playPcm(a.pcm, a.rate, id).then(function (ok) { if (ok) { i++; next(); } });
+      });
+    })();
   }
   function browserSpeak(text) {
     stopBtn.classList.remove('show');
