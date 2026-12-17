@@ -208,12 +208,27 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       actx = actx || new AC();
       if (actx.state === 'suspended') actx.resume();
-      var bin = atob(b64), n = bin.length >> 1;
-      var buf = actx.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
+      var bin = atob(b64), start = 0, end = bin.length;
+      function u32(o) { return (bin.charCodeAt(o) | bin.charCodeAt(o + 1) << 8 | bin.charCodeAt(o + 2) << 16 | bin.charCodeAt(o + 3) << 24) >>> 0; }
+      if (bin.slice(0, 4) === 'RIFF') {
+        // Some voice answers come as a WAV file: play only its sound data, not the header or the extra blocks after it.
+        var o = 12;
+        while (o + 8 <= bin.length) {
+          var idc = bin.slice(o, o + 4), size = u32(o + 4);
+          if (idc === 'fmt ') rate = u32(o + 12) || rate;
+          if (idc === 'data') { start = o + 8; end = Math.min(bin.length, start + size); break; }
+          o += 8 + size + (size & 1);
+        }
+      }
+      var n = (end - start) >> 1;
+      var buf = actx.createBuffer(1, Math.max(n, 1), rate || 24000), ch = buf.getChannelData(0);
       for (var i = 0; i < n; i++) {
-        var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+        var v = bin.charCodeAt(start + 2 * i) | (bin.charCodeAt(start + 2 * i + 1) << 8);
         ch[i] = (v >= 32768 ? v - 65536 : v) / 32768;
       }
+      // Soft start and end (no clicks).
+      var f = Math.min(n >> 1, Math.round((rate || 24000) * 0.02));
+      for (var k = 0; k < f; k++) { var g = k / f; ch[k] *= g; ch[n - 1 - k] *= g; }
       var src = actx.createBufferSource();
       src.buffer = buf; src.connect(actx.destination);
       src.onended = function () { if (srcNode === src) srcNode = null; done(id === speakId); };
