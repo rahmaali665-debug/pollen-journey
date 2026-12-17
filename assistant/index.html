@@ -472,6 +472,26 @@
       }
     }, 500);
   }
+  // When the book page can listen for us (it has the microphone), use it.
+  var parentMic = false;
+  if (inFrame) { try { window.parent.postMessage({ nahhula: 'hello' }, '*'); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.nahhula !== 'mic' || e.source !== window.parent) return;
+    var d = e.data;
+    if (d.type === 'ready') { parentMic = d.text === 'sr'; return; }
+    if (d.type === 'start') { micBtn.classList.add('on'); setState('listening', 'أسمعك… تكلّم الآن'); q.placeholder = 'أنا أسمعك... تكلّم الآن'; }
+    else if (d.type === 'partial') { q.value = d.text; }
+    else if (d.type === 'error') {
+      micBtn.classList.remove('on'); setState('', '');
+      if (d.text === 'not-allowed' || d.text === 'service-not-allowed') addHint('اسمح للمتصفح باستعمال الميكروفون (من أعلى الصفحة بجانب العنوان)، ثم اضغط على الميكروفون مرة أخرى.');
+      else if (d.text === 'no-speech') addHint('لم أسمع صوتك. اضغط على الميكروفون وتكلّم بصوت واضح.');
+    }
+    else if (d.type === 'end') {
+      micBtn.classList.remove('on'); q.placeholder = 'اكتب سؤالك هنا، أو اضغط على الميكروفون وتكلّم';
+      if (document.body.classList.contains('s-listening')) setState('', '');
+      if (String(d.text || '').trim()) ask(d.text);
+    }
+  });
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.nahhula !== 'q') return;
     var t = String(e.data.text || '').trim();
@@ -481,7 +501,12 @@
   });
 
   micBtn.addEventListener('click', function () {
-    if (inFrame) { unlockTTS(); stopSpeaking(); openListener(); return; }
+    if (inFrame) {
+      unlockTTS(); stopSpeaking();
+      if (parentMic) { window.parent.postMessage({ nahhula: 'listen' }, '*'); setState('listening', 'أسمعك… تكلّم الآن'); }
+      else openListener();
+      return;
+    }
     if (!SR) {
       addHint('الكلام بالصوت يعمل في متصفح «كروم». اكتب سؤالك، أو ' + newWindowLink() + ' في «كروم».');
       return;
