@@ -99,9 +99,9 @@
 
   var ART = {
     A: ['plants/bean_A_d0.png', 'plants/plant_light_d0.png'],
-    A3: ['plants/bean_A_d3.png', 'plants/bean_A_d0.png', 'plants/plant_light_d0.png'],
-    /* fallbacks keep both plants the day-0 size: one week changes only B's leaf colour (no wilting, no growth gap) */
-    A7: ['plants/bean_A_d7.png', 'plants/plant_light_d0.png'],
+    A3: ['plants/bean_A_d3.png', 'plants/plant_light_d0.png'],
+    /* plant أ (leaves in the light) grows through the week: fallback = the taller render plant_light_d5 */
+    A7: ['plants/bean_A_d7.png', 'plants/plant_light_d5.png'],
     B: ['plants/bean_B_foil_d0.png', 'plants/plant_dark_d0.png'],
     B3: ['plants/bean_B_foil_d3.png', 'plants/bean_B_foil_d0.png', 'plants/plant_dark_d0.png'],
     B7: ['plants/bean_B_foil_d7.png', 'plants/bean_B_foil_d0.png', 'plants/plant_dark_d0.png'],
@@ -225,6 +225,7 @@
     }
     function framesFor(day) {
       if (day >= 7) return [ART.A7, ART.B7];
+      if (day >= 4) return [ART.A7, ART.B3];   // plant أ is visibly taller from mid-week
       if (day >= 3) return [ART.A3, ART.B3];
       return [ART.A, ART.B];
     }
@@ -234,17 +235,25 @@
       return api.seq(im, api.frames('plants/can_pour_##.png', 6), 200).then(function (ok) {
         if (!api.alive()) return false;
         if (!ok) {
-          var ci = api.pic(ART.can, { alt: '' }); o.replaceChild(ci, im); im = ci; im.style.transform = 'rotate(-30deg)';
+/* stand-in (same as screen 1): the drawn can, mirrored and tipped 68deg so the spout is its LOWEST point
+             and points down at the soil; drops fall from the spout tip onto the soil top */
           var br = bench.getBoundingClientRect(), r = p.getBoundingClientRect();
-          for (var i = 0; i < 14; i++) {
+          var s = Math.min(r.width, r.height), x0 = r.left - br.left + (r.width - s) / 2, y0 = r.top - br.top + (r.height - s);
+          var cx = x0 + s / 2, soil = y0 + s * 0.57, W = s * 0.45;
+          var tipX = cx + s * 0.08, tipY = soil - s * 0.15;
+          o.style.left = (tipX - 0.168 * W) + 'px'; o.style.top = (tipY - 0.814 * W) + 'px';
+          o.style.width = o.style.height = W + 'px';
+          var ci = h('img', { src: P2.FB.can, alt: '' }); o.replaceChild(ci, im); im = ci;
+          im.style.transform = 'scaleX(-1) rotate(68deg)';
+          for (var i = 0; i < 18; i++) {
             var dr = h('span', { class: 's5-drop' });
-            dr.style.left = (r.left - br.left + r.width * (0.35 + Math.random() * 0.3)) + 'px';
-            dr.style.top = (r.top - br.top + r.height * 0.3) + 'px';
+            dr.style.left = (tipX - 3 + (Math.random() - 0.5) * s * 0.06) + 'px';
+            dr.style.top = (tipY - 6) + 'px';
             bench.appendChild(dr);
-            dr.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(' + (r.height * 0.45).toFixed(0) + 'px)', opacity: 0 }], { duration: 700, delay: i * 50, easing: 'ease-in', fill: 'both' });
-            (function (x) { api.timeout(function () { x.remove(); }, 1600); })(dr);
+            dr.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(' + (soil - tipY + s * 0.015).toFixed(0) + 'px)', opacity: 0 }], { duration: 700, delay: i * 60, easing: 'ease-in', fill: 'both' });
+            (function (x) { api.timeout(function () { x.remove(); }, 1900); })(dr);
           }
-          return api.wait(1200);
+          return api.wait(1300);
         }
         return true;
       }).then(function (ok) { o.remove(); return ok; });
