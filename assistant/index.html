@@ -473,11 +473,12 @@
     }, 500);
   }
   // When the book page can listen for us (it has the microphone), use it.
-  var parentMic = false;
+  var parentMic = false, parentAnswered = false, parentTimer = null;
   if (inFrame) { try { window.parent.postMessage({ nahhula: 'hello' }, '*'); } catch (e) {} }
   window.addEventListener('message', function (e) {
     if (!e.data || e.data.nahhula !== 'mic' || e.source !== window.parent) return;
     var d = e.data;
+    if (d.type !== 'ready') { parentAnswered = true; clearTimeout(parentTimer); }
     if (d.type === 'ready') { parentMic = d.text === 'sr'; return; }
     if (d.type === 'start') { micBtn.classList.add('on'); setState('listening', 'أسمعك… تكلّم الآن'); q.placeholder = 'أنا أسمعك... تكلّم الآن'; }
     else if (d.type === 'partial') { q.value = d.text; }
@@ -501,12 +502,24 @@
   });
 
   micBtn.addEventListener('click', function () {
-    if (inFrame) {
+    if (inFrame && !listening) {
+      // Ask the book page to listen (it is allowed to use the microphone). No new window.
       unlockTTS(); stopSpeaking();
-      if (parentMic) { window.parent.postMessage({ nahhula: 'listen' }, '*'); setState('listening', 'أسمعك… تكلّم الآن'); }
-      else openListener();
+      parentAnswered = false;
+      try { window.parent.postMessage({ nahhula: 'listen' }, '*'); } catch (e) {}
+      setState('listening', 'أسمعك… تكلّم الآن');
+      micBtn.classList.add('on');
+      clearTimeout(parentTimer);
+      parentTimer = setTimeout(function () {
+        if (parentAnswered) return;
+        micBtn.classList.remove('on'); setState('', '');
+        listenHere();   // the book page did not answer: try here
+      }, 1500);
       return;
     }
+    listenHere();
+  });
+  function listenHere() {
     if (!SR) {
       addHint('الكلام بالصوت يعمل في متصفح «كروم». اكتب سؤالك، أو ' + newWindowLink() + ' في «كروم».');
       return;
@@ -526,7 +539,7 @@
     };
     rec.onerror = function (ev) {
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        addHint(inFrame ? 'لا يسمح الكتاب باستعمال الميكروفون هنا. ' + newWindowLink() + ' وتكلّم هناك.'
+        addHint(inFrame ? 'لم يسمح المتصفح بالميكروفون. اسمح به من القفل بجانب العنوان أعلى الصفحة، أو ' + newWindowLink() + '.'
                         : 'اسمح للمتصفح باستعمال الميكروفون، ثم اضغط عليه مرة أخرى.');
       } else if (ev.error === 'no-speech') {
         addHint('لم أسمع صوتك. اضغط على الميكروفون وتكلّم بصوت واضح.');
@@ -539,7 +552,7 @@
       if (said) ask(said);
     };
     try { rec.start(); } catch (e) { addHint('حاول مرة أخرى بعد لحظة.'); }
-  });
+  }
 
   // ---------- welcome ----------
   var hello = 'مرحبًا! أنا نحّولة، النحلة التي تنقل حبوب اللقاح من زهرة إلى زهرة. اسألني أي سؤال عن الأزهار والبذور ودورة حياة النبات، وسأجيبك بوضوح!';
