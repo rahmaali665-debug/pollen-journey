@@ -162,6 +162,7 @@
       s.type = 'button'; s.className = 'say'; s.title = 'استمع'; s.setAttribute('aria-label', 'استمع إلى الجواب');
       s.innerHTML = SPEAK_ICON;
       s.addEventListener('click', function () {
+        unlockTTS();
         if (opts.hidden) bub.textContent = text;
         speak(text);
       });
@@ -188,15 +189,59 @@
   }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
+  // Server voice (Gemini, Arabic on every device) first; the browser voice is only a fallback.
   var noArHint = false, ttsUnlocked = false, current = null;
+  var actx = null, srcNode = null, speakId = 0, audioCache = {};
   function unlockTTS() {
-    if ('speechSynthesis' in window && !ttsUnlocked) { ttsUnlocked = true; try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} }
+    if (ttsUnlocked) return;
+    ttsUnlocked = true;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); }
+    } catch (e) {}
+    if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} }
+  }
+  function playPcm(b64, rate, id) {
+    if (id !== speakId) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    actx = actx || new AC();
+    if (actx.state === 'suspended') actx.resume();
+    var bin = atob(b64), n = bin.length >> 1;
+    var buf = actx.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) {
+      var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+      ch[i] = (v >= 32768 ? v - 65536 : v) / 32768;
+    }
+    var src = actx.createBufferSource();
+    src.buffer = buf; src.connect(actx.destination);
+    src.onended = function () { if (srcNode === src) { srcNode = null; stopBtn.classList.remove('show'); } };
+    srcNode = src; stopBtn.classList.add('show');
+    src.start();
   }
   function speak(text) {
-    if (!('speechSynthesis' in window)) { addHint('جهازك لا يدعم قراءة الجواب بالصوت، فاقرأه مكتوبًا.'); return; }
-    if (!arVoice) pickVoice();
-    if (!arVoice && !noArHint) { noArHint = true; addHint('جهازك لا يملك صوتًا عربيًا، فاقرأ الجواب مكتوبًا.'); }
     stopSpeaking();
+    var id = ++speakId;
+    if (audioCache[text]) { playPcm(audioCache[text].pcm, audioCache[text].rate, id); return; }
+    if (!/^https:\/\//.test(ENDPOINT) || !(window.AudioContext || window.webkitAudioContext)) { browserSpeak(text); return; }
+    stopBtn.classList.add('show');
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'tts', text: text })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (id !== speakId) return;
+        if (d && d.ok && d.pcm) { audioCache[text] = { pcm: d.pcm, rate: d.rate }; playPcm(d.pcm, d.rate, id); }
+        else browserSpeak(text);
+      })
+      .catch(function () { if (id === speakId) browserSpeak(text); });
+  }
+  function browserSpeak(text) {
+    stopBtn.classList.remove('show');
+    if (!('speechSynthesis' in window)) { addHint('لم أستطع تشغيل الصوت الآن، فاقرأ الجواب مكتوبًا.'); return; }
+    if (!arVoice) pickVoice();
+    if (!arVoice && !noArHint) { noArHint = true; addHint('لم أستطع تشغيل الصوت الآن، فاقرأ الجواب مكتوبًا.'); return; }
     var u = new SpeechSynthesisUtterance(text);
     u.lang = arVoice ? arVoice.lang : 'ar-SA';
     if (arVoice) u.voice = arVoice;
@@ -207,6 +252,8 @@
     speechSynthesis.speak(u);
   }
   function stopSpeaking() {
+    speakId++;
+    if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     stopBtn.classList.remove('show');
   }
@@ -243,7 +290,7 @@
         wait.remove();
         if (d && d.ok && d.reply) {
           if (d.blocked) history.pop(); else history.push({ role: 'model', text: d.reply });
-          addMsg('bot', d.reply, { hidden: mode === 'voice' && !!arVoice });
+          addMsg('bot', d.reply, { hidden: mode === 'voice' });
           if (mode !== 'text') speak(d.reply);
         } else {
           history.pop();
