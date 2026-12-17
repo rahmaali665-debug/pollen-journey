@@ -18,19 +18,25 @@
   /* ---------- السؤال (الهدف نفسه بصيغة الأمر) ----------
      المصدر: كتاب العلوم، الصف الثالث، الجزء الأول، ص٣٢–٣٤. */
   var STEM = 'اربط بين عملية تلقيح الأزهار وتكوّن البذور والثمار في دورة حياة شجرة الخوخ.';
-  var HOW = 'اسحب كل نتيجة وضعها بجانب سببها، ثم اضغط على «تحقق».';
+  var HOW = 'اقرأ كل موقف، ثم اسحب النتيجة المناسبة وضعها بجانبه. انتبه: توجد بطاقتان زائدتان لا مكان لهما. ثم اضغط على «تحقق».';
+  /* مواقف جديدة (ليست جمل «لحظة الربط» في النشاط) حتى يقيس السؤال الربط لا التذكر */
   var PAIRS = [
-    { id: 'p1', cause: 'تنقل النحلة حبوب اللقاح إلى الجزء الأنثوي في زهرة الخوخ.', result: 'يحدث التلقيح.',
-      fb: 'عندما تصل حبوب اللقاح إلى الجزء الأنثوي في الزهرة يحدث التلقيح.', station: 'المحطة ٣ «التلقيح»' },
-    { id: 'p2', cause: 'تندمج حبة اللقاح مع البويضة داخل الزهرة.', result: 'تتكوّن البذرة.',
+    { id: 'p1', cause: 'زارت نحلة زهرة خوخ، ثم طارت إلى زهرة خوخ ثانية وعلى جسمها مسحوق أصفر.', result: 'تصل حبوب اللقاح إلى الزهرة الثانية ويحدث التلقيح.',
+      fb: 'المسحوق الأصفر هو حبوب اللقاح. عندما تنقله النحلة إلى الجزء الأنثوي في زهرة أخرى يحدث التلقيح.', station: 'المحطة ٣ «التلقيح»' },
+    { id: 'p2', cause: 'وصلت حبة لقاح إلى الجزء الأنثوي في الزهرة، واندمجت مع البويضة.', result: 'تبدأ البذرة بالتكوّن.',
       fb: 'بعد التلقيح تندمج حبة اللقاح مع البويضة، فتتكوّن البذرة.', station: 'المحطة ٤ «البذرة»' },
-    { id: 'p3', cause: 'تكوّنت البذرة في زهرة الخوخ.', result: 'تتكوّن الثمرة حول البذرة.',
+    { id: 'p3', cause: 'بعد أسابيع سقطت بتلات الزهرة، وفي داخلها بذرة تنمو.', result: 'تنمو ثمرة الخوخ حول البذرة.',
       fb: 'بعد أن تتكوّن البذرة، تتكوّن ثمرة الخوخ حولها.', station: 'المحطة ٥ «الثمرة»' },
-    { id: 'p4', cause: 'غُطّيت الزهرة فلم تصل إليها حبوب اللقاح.', result: 'لا تتكوّن بذرة ولا ثمرة.',
-      fb: 'الزهرة التي لا يصلها اللقاح لا يحدث فيها تلقيح، فلا تتكوّن بذرة ولا ثمرة.', station: 'المحطة ٣ «التلقيح»' }
+    { id: 'p4', cause: 'شجرة خوخ أزهرت، ولم تصل حبوب اللقاح إلى الجزء الأنثوي في أزهارها.', result: 'تذبل الأزهار ولا تتكوّن ثمار.',
+      fb: 'الزهرة التي لا تصل حبوب اللقاح إلى جزئها الأنثوي لا يحدث فيها تلقيح، فلا تتكوّن بذرة ولا ثمرة.', station: 'المحطة ٣ «التلقيح»' }
+  ];
+  /* بطاقتان زائدتان (مشتتان): لا مكان صحيحًا لهما */
+  var EXTRA = [
+    { id: 'x1', result: 'تتكوّن الثمرة أولًا ثم تظهر الزهرة.', why: 'ترتيب خطأ: الزهرة تظهر أولًا، ثم يحدث التلقيح، ثم تتكوّن البذرة والثمرة.' },
+    { id: 'x2', result: 'تتحول حبة اللقاح وحدها إلى بذرة.', why: 'تصور خطأ: حبة اللقاح لا تصير بذرة وحدها، بل تندمج مع البويضة.' }
   ];
   var N = PAIRS.length;
-  function pairById(id) { for (var i = 0; i < N; i++) if (PAIRS[i].id === id) return PAIRS[i]; return null; }
+  function pairById(id) { var all = PAIRS.concat(EXTRA); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
 
   /* ---------- الحالة ---------- */
   var S;
@@ -42,7 +48,7 @@
     card.appendChild(el('p', 'q-stem', STEM));
     card.appendChild(el('p', 'q-how', HOW));
     var rows = el('div', 'm-rows');
-    rows.appendChild(el('div', 'm-head', '<b>السبب</b><span></span><b class="res">النتيجة</b>'));
+    rows.appendChild(el('div', 'm-head', '<b>الموقف (السبب)</b><span></span><b class="res">النتيجة</b>'));
     PAIRS.forEach(function (p, i) {
       var r = el('div', 'm-row');
       r.appendChild(el('div', 'm-cause', '<span class="n">' + ar(i + 1) + '</span><span>' + p.cause + '</span>'));
@@ -54,7 +60,8 @@
     card.appendChild(el('div', 'pool-ttl', 'بطاقات النتائج'));
     var pool = el('div', 'pool'); pool.id = 'pool';
     var order;
-    do { order = shuffle(PAIRS); } while (order.map(function (p) { return p.id; }).join() === PAIRS.map(function (p) { return p.id; }).join());
+    var ALL = PAIRS.concat(EXTRA);
+    do { order = shuffle(ALL); } while (order.slice(0, N).map(function (p) { return p.id; }).join() === PAIRS.map(function (p) { return p.id; }).join());
     order.forEach(function (p) {
       var d = el('div', 'card-drag', p.result); d.dataset.id = p.id; d.setAttribute('role', 'button'); d.tabIndex = 0;
       makeDraggable(d); pool.appendChild(d);
@@ -173,7 +180,7 @@
     var act = $('qAct'); act.innerHTML = '';
     var html;
     if (ok) {
-      html = '<img src="img/check.svg" alt=""><div>أحسنت! ربطت التلقيح بتكوّن البذور والثمار: تنقل النحلة حبوب اللقاح فيحدث التلقيح، ثم تتكوّن البذرة، ثم تتكوّن الثمرة حول البذرة. وإذا لم يحدث التلقيح فلا تتكوّن بذرة ولا ثمرة.</div>';
+      html = '<img src="img/check.svg" alt=""><div>أحسنت! ربطت التلقيح بتكوّن البذور والثمار: تنقل النحلة حبوب اللقاح فيحدث التلقيح، ثم تتكوّن البذرة، ثم تنمو الثمرة حول البذرة. وإذا لم تصل حبوب اللقاح فلا تتكوّن بذرة ولا ثمرة.</div>';
     } else {
       html = '<img src="img/cross.svg" alt=""><div>ربطت ' + ar(score) + ' من ' + ar(N) + ' ربطًا صحيحًا. انظر إلى الربط الصحيح:<ul class="m-fb-list">';
       S.links.forEach(function (a, i) { if (!a.correct) html += '<li>' + PAIRS[i].fb + ' <span class="st">ارجع إلى ' + PAIRS[i].station + '</span></li>'; });
@@ -244,7 +251,7 @@
     w.appendChild(el('div', 'headbar', '<div class="hex">م</div><div class="ttl"><b>خاص بالمعلم: تصميم تقييم الهدف</b><small>رحلة النحلة في شجرة الخوخ - العلوم - الصف الثالث الابتدائي</small></div>'));
     var p = el('div', 'panel t-item');
     p.appendChild(el('div', 't-meta', 'الهدف: أن يربط التلميذ بين عملية تلقيح الأزهار وتكوّن البذور والثمار في دورة حياة شجرة الخوخ.'));
-    p.appendChild(el('div', 't-meta', 'نوع السؤال: سؤال واحد بالسحب والربط (سبب ← نتيجة)، يُصحَّح آليًا مع تغذية راجعة فورية.'));
+    p.appendChild(el('div', 't-meta', 'نوع السؤال: سؤال واحد بالسحب والربط (موقف ← نتيجة)، أربعة مواقف جديدة وست بطاقات نتائج (منها بطاقتان زائدتان)، يُصحَّح آليًا مع تغذية راجعة فورية.'));
     p.appendChild(el('p', 'q-stem', STEM));
     p.appendChild(el('div', 't-ans', 'الربط الصحيح:'));
     PAIRS.forEach(function (x, i) {
@@ -258,6 +265,10 @@
     var ul = el('ul', 't-fb');
     PAIRS.forEach(function (x) { ul.appendChild(el('li', '', '<b>' + x.result + '</b> ' + x.fb + ' (ارجع إلى ' + x.station + ')')); });
     p.appendChild(ul);
+    p.appendChild(el('div', 't-meta', 'البطاقتان الزائدتان (لا مكان لهما):'));
+    var ux = el('ul', 't-fb');
+    EXTRA.forEach(function (x) { ux.appendChild(el('li', '', '<b>' + x.result + '</b> ' + x.why)); });
+    p.appendChild(ux);
     p.appendChild(el('div', 't-ans', 'معيار تحقق الهدف: ٤ من ٤ (الروابط الأربعة صحيحة). من لم يتحقق عنده الهدف يرجع إلى المحطة ثم يعيد التقييم.'));
     p.appendChild(el('div', 't-meta', 'المصدر: كتاب العلوم، الصف الثالث الابتدائي، الجزء الأول، ص٣٢–٣٤.'));
     w.appendChild(p);
@@ -276,6 +287,6 @@
     });
     $('inName').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnStart').click(); });
   }
-  window.__assess = { PAIRS: PAIRS, state: function () { return S; } };
+  window.__assess = { PAIRS: PAIRS, EXTRA: EXTRA, state: function () { return S; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
