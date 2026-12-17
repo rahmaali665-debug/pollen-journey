@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بطاقة تعليمات الكتاب الإلكتروني</title>
+<style>
+html,body{margin:0;background:#FFF3C4;font-family:Calibri,Arial,sans-serif}
+.wrap{position:relative;max-width:1400px;margin:0 auto}
+.wrap img{display:block;width:100%}
+#play{position:absolute;left:36.4%;top:88.6%;width:50.6%;height:7.4%;border:0;border-radius:40px;background:transparent;cursor:pointer;animation:glow 1.4s infinite}
+#play.on{animation:none;box-shadow:0 0 0 6px #E8743B}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(246,211,91,.95)}50%{box-shadow:0 0 0 14px rgba(246,211,91,0)}}
+.bar{text-align:center;padding:10px;color:#1C4D33;font-weight:700;font-size:20px}
+audio{width:min(560px,92%);margin-top:6px}
+</style></head><body>
+<div class="wrap"><img src="card_instructions.jpg" alt="بطاقة تعليمات الكتاب الإلكتروني">
+<button id="play" aria-label="استمع إلى الإرشادات"></button></div>
+<div class="bar"><span id="msg">اضغط على الشريط الأخضر أسفل البطاقة لتسمع الإرشادات</span><br>
+<audio id="a" controls preload="none"><source src="audio_guide.mp3" type="audio/mpeg"></audio></div>
+<script>
+var a=document.getElementById('a'),b=document.getElementById('play'),m=document.getElementById('msg');
+b.onclick=function(){ if(a.paused){a.play()}else{a.pause()} };
+a.onplay=function(){b.className='on';m.textContent='أستمع الآن… اضغط مرة أخرى للإيقاف'};
+a.onpause=a.onended=function(){b.className='';m.textContent='اضغط على الشريط الأخضر أسفل البطاقة لتسمع الإرشادات'};
+</script></body></html>
