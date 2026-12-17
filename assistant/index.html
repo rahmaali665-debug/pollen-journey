@@ -195,6 +195,7 @@
   function unlockTTS() {
     if (ttsUnlocked) return;
     ttsUnlocked = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iPhone/iPad: play even on silent switch
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) { actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); }
