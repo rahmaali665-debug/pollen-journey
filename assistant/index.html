@@ -243,6 +243,18 @@
       })
       .catch(function () { return null; });
   }
+  function playParts(parts) {
+    stopSpeaking();
+    var id = ++speakId, i = 0;
+    parts.forEach(function (a) { if (a.pcm) audioCache[a.text] = { pcm: a.pcm, rate: a.rate }; });
+    (function next() {
+      if (id !== speakId) return;
+      if (i >= parts.length) { stopBtn.classList.remove('show'); return; }
+      var a = parts[i];
+      if (!a.pcm) { browserSpeak(parts.slice(i).map(function (x) { return x.text; }).join(' ')); return; }
+      playPcm(a.pcm, a.rate, id).then(function (ok) { if (ok) { i++; next(); } });
+    })();
+  }
   function speak(text) {
     stopSpeaking();
     var id = ++speakId;
@@ -306,7 +318,7 @@
     fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ messages: history.slice(-12) }),
+      body: JSON.stringify({ messages: history.slice(-12), voice: mode !== 'text' }),
       signal: ctrl ? ctrl.signal : undefined
     })
       .then(function (r) { return r.json(); })
@@ -315,7 +327,10 @@
         if (d && d.ok && d.reply) {
           if (d.blocked) history.pop(); else history.push({ role: 'model', text: d.reply });
           addMsg('bot', d.reply, { hidden: mode === 'voice' });
-          if (mode !== 'text') speak(d.reply);
+          if (mode !== 'text') {
+            if (d.audio && d.audio.length) playParts(d.audio);   // voice came with the text: speak now
+            else speak(d.reply);
+          }
         } else {
           history.pop();
           var why = d && d.error;
