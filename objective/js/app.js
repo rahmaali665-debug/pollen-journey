@@ -199,7 +199,7 @@
   function renderResult(score) {
     var ok = score === N;
     var w = $('resWrap'); w.innerHTML = '';
-    w.appendChild(el('div', 'headbar', '<div class="hex">★</div><div class="ttl"><b>نتيجتي في تقييم الهدف</b><small>' + escapeHtml(S.name) + (S.klass ? ' — ' + escapeHtml(S.klass) : '') + '</small></div>'));
+    w.appendChild(el('div', 'headbar', '<div class="hex">★</div><div class="ttl"><b>نتيجتي في تقييم الهدف</b><small>' + [S.name, S.klass].filter(Boolean).map(escapeHtml).join(' — ') + '</small></div>'));
     var p = el('div', 'panel');
     p.style.display = 'flex'; p.style.flexDirection = 'column'; p.style.gap = '16px';
     var stars = el('div', 'stars'); var nStars = score >= 4 ? 3 : score >= 3 ? 2 : score >= 2 ? 1 : 0;
@@ -230,7 +230,7 @@
     if (!url || typeof fetch !== 'function') return;
     var payload = {
       sheet: 'تقييم الهدف',
-      name: S.name, klass: S.klass, score: score,
+      name: S.name || 'دون اسم', klass: S.klass, score: score,
       answers: S.links,
       level_scores: { '1': score, '2': '', '3': '' },
       started: S.started ? S.started.toISOString() : '', finished: S.finished ? S.finished.toISOString() : '',
@@ -280,7 +280,6 @@
     $('btnCover').addEventListener('click', function () { show('instr'); });
     $('btnStart').addEventListener('click', function () {
       var n = $('inName').value.trim();
-      if (!n) { $('nameErr').textContent = 'اكتب اسمك أولًا.'; $('fName').classList.add('err'); $('inName').focus(); return; }
       $('nameErr').textContent = ''; $('fName').classList.remove('err');
       resetState(); S.name = n; S.klass = $('inClass').value.trim();
       beginQuiz();
